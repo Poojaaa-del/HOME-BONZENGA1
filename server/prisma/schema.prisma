@@ -73,6 +73,7 @@ model Vendor {
   user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   services        Service[]
   addons          Addon[]
+  products        Product[]
   slots           VendorSlot[]
   bookings        Booking[]
   reviews         Review[]
@@ -189,6 +190,29 @@ model ServiceAddon {
   @@map("service_addons")
 }
 
+model Product {
+  id          String   @id @default(cuid())
+  vendorId    String
+  name        String
+  description String?
+  price       Float
+  category    String   // hair, face, nail, body, etc.
+  stock       Int      @default(0)
+  isActive    Boolean  @default(true)
+  image       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  vendor      Vendor         @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  bookingItems BookingItemProduct[]
+  media       Media[]
+
+  @@index([vendorId])
+  @@index([category])
+  @@map("products")
+}
+
 model VendorSlot {
   id        String   @id @default(cuid())
   vendorId  String
@@ -266,6 +290,7 @@ model BookingItem {
   booking   Booking            @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   service   Service            @relation(fields: [serviceId], references: [id])
   addons    BookingItemAddon[]
+  products  BookingItemProduct[]
 
   @@index([bookingId])
   @@map("booking_items")
@@ -285,6 +310,22 @@ model BookingItemAddon {
 
   @@index([bookingItemId])
   @@map("booking_item_addons")
+}
+
+model BookingItemProduct {
+  id            String   @id @default(cuid())
+  bookingItemId String
+  productId     String
+  quantity      Int      @default(1)
+  price         Float
+  createdAt     DateTime @default(now())
+
+  // Relations
+  bookingItem   BookingItem @relation(fields: [bookingItemId], references: [id], onDelete: Cascade)
+  product       Product     @relation(fields: [productId], references: [id])
+
+  @@index([bookingItemId])
+  @@map("booking_item_products")
 }
 
 model Payment {
@@ -362,6 +403,7 @@ model Address {
 model Media {
   id        String   @id @default(cuid())
   vendorId  String?
+  productId String?
   type      String   // IMAGE, VIDEO, DOCUMENT
   url       String
   filename  String
@@ -371,8 +413,10 @@ model Media {
 
   // Relations
   vendor    Vendor?  @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  product   Product? @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@index([vendorId])
+  @@index([productId])
   @@map("media")
 }
 

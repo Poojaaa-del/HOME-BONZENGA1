@@ -23,16 +23,7 @@ import {
   EyeOff
 } from 'lucide-react';
 import { toast } from 'sonner';
-
-interface Service {
-  id: string;
-  name: string;
-  category: string;
-  price: number;
-  duration: number;
-  description: string;
-  isActive: boolean;
-}
+import { serviceService, type Service as VendorService, type ServiceUpsertRequest } from '@/services/serviceService';
 
 interface ServiceForm {
   name: string;
@@ -45,10 +36,10 @@ interface ServiceForm {
 const ServicesManagementPage = () => {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const [services, setServices] = useState<Service[]>([]);
+  const [services, setServices] = useState<VendorService[]>([]);
   const [loading, setLoading] = useState(true);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [editingService, setEditingService] = useState<Service | null>(null);
+  const [editingService, setEditingService] = useState<VendorService | null>(null);
   const [form, setForm] = useState<ServiceForm>({
     name: '',
     category: '',
@@ -70,9 +61,12 @@ const ServicesManagementPage = () => {
   const fetchServices = async () => {
     try {
       setLoading(true);
-      const mockData = await import('@/mockData/vendors.json');
-      const vendorData = mockData.default.vendors.find(v => v.status === 'approved') || mockData.default.vendors[0];
-      setServices(vendorData.services || []);
+      const res = await serviceService.getMyServices();
+      if (res.success && res.data) {
+        setServices(res.data);
+      } else {
+        toast.error(res.message || 'Failed to load services');
+      }
     } catch (error) {
       console.error('Error loading services:', error);
       toast.error('Failed to load services');
@@ -101,7 +95,7 @@ const ServicesManagementPage = () => {
     setIsDialogOpen(true);
   };
 
-  const handleEditService = (service: Service) => {
+  const handleEditService = (service: VendorService) => {
     setForm({
       name: service.name,
       category: service.category,
@@ -113,57 +107,107 @@ const ServicesManagementPage = () => {
     setIsDialogOpen(true);
   };
 
-  const handleSaveService = () => {
+  const handleSaveService = async () => {
     if (!form.name || !form.category || !form.price || !form.duration) {
       toast.error('Please fill in all required fields');
       return;
     }
 
-    const serviceData = {
+    const serviceData: ServiceUpsertRequest = {
       name: form.name,
       category: form.category,
       price: parseInt(form.price),
       duration: parseInt(form.duration),
       description: form.description,
-      isActive: true
+      isActive: editingService ? editingService.isActive : true
     };
 
     if (editingService) {
-      // Update existing service
-      setServices(prev => prev.map(s => 
-        s.id === editingService.id 
-          ? { ...s, ...serviceData }
-          : s
-      ));
+      // Optimistic update
+      const prevServices = services;
+      const optimistic = services.map(s => s.id === editingService.id ? { ...s, ...serviceData } as VendorService : s);
+      setServices(optimistic);
+      try {
+        const res = await serviceService.updateService(editingService.id, serviceData);
+        if (!res.success || !res.data) {
+          setServices(prevServices);
+          toast.error(res.message || 'Failed to update service');
+          return;
+        }
+        // Reconcile with server response
+        setServices(curr => curr.map(s => s.id === editingService.id ? res.data as VendorService : s));
       toast.success('Service updated successfully');
+      } catch (e) {
+        setServices(prevServices);
+        toast.error('Failed to update service');
+        return;
+      }
     } else {
-      // Add new service
-      const newService: Service = {
-        id: Date.now().toString(),
-        ...serviceData
-      };
-      setServices(prev => [...prev, newService]);
+      // Optimistic add with temporary id
+      const tempId = `temp_${Date.now()}`;
+      const newTemp: VendorService = { id: tempId, ...serviceData } as VendorService;
+      setServices(prev => [...prev, newTemp]);
+      try {
+        const res = await serviceService.createService(serviceData);
+        if (!res.success || !res.data) {
+          // rollback
+          setServices(prev => prev.filter(s => s.id !== tempId));
+          toast.error(res.message || 'Failed to add service');
+          return;
+        }
+        // replace temp with real
+        setServices(prev => prev.map(s => s.id === tempId ? res.data as VendorService : s));
       toast.success('Service added successfully');
+      } catch (e) {
+        setServices(prev => prev.filter(s => s.id !== tempId));
+        toast.error('Failed to add service');
+        return;
+      }
     }
 
     setIsDialogOpen(false);
     resetForm();
   };
 
-  const handleDeleteService = (serviceId: string) => {
-    if (window.confirm('Are you sure you want to delete this service?')) {
+  const handleDeleteService = async (serviceId: string) => {
+    if (!window.confirm('Are you sure you want to delete this service?')) return;
+    const prevServices = services;
       setServices(prev => prev.filter(s => s.id !== serviceId));
+    try {
+      const res = await serviceService.deleteService(serviceId);
+      if (!res.success) {
+        setServices(prevServices);
+        toast.error(res.message || 'Failed to delete service');
+        return;
+      }
       toast.success('Service deleted successfully');
+    } catch (e) {
+      setServices(prevServices);
+      toast.error('Failed to delete service');
     }
   };
 
-  const handleToggleService = (serviceId: string) => {
-    setServices(prev => prev.map(s => 
-      s.id === serviceId 
-        ? { ...s, isActive: !s.isActive }
-        : s
-    ));
+  const handleToggleService = async (serviceId: string) => {
+    const target = services.find(s => s.id === serviceId);
+    if (!target) return;
+    const nextActive = !target.isActive;
+    // Optimistic toggle
+    setServices(prev => prev.map(s => s.id === serviceId ? { ...s, isActive: nextActive } : s));
+    try {
+      const res = await serviceService.toggleService(serviceId, nextActive);
+      if (!res.success || !res.data) {
+        // rollback
+        setServices(prev => prev.map(s => s.id === serviceId ? { ...s, isActive: !nextActive } : s));
+        toast.error(res.message || 'Failed to update status');
+        return;
+      }
+      // reconcile
+      setServices(prev => prev.map(s => s.id === serviceId ? res.data as VendorService : s));
     toast.success('Service status updated');
+    } catch (e) {
+      setServices(prev => prev.map(s => s.id === serviceId ? { ...s, isActive: !nextActive } : s));
+      toast.error('Failed to update status');
+    }
   };
 
   const getCategoryIcon = (category: string) => {

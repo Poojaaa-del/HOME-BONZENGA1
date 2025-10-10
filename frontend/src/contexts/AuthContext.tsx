@@ -31,12 +31,13 @@ interface RegisterData {
 interface AuthContextType {
   user: User | null;
   isLoading: boolean; // ✅ renamed from 'loading' to 'isLoading'
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string, redirectTo?: string) => Promise<void>;
   register: (data: RegisterData) => Promise<void>;
   logout: () => void;
   refreshToken: () => Promise<void>;
   getDashboardPath: () => string;
   redirectToDashboard: () => void;
+  loginFromNavbar: (email: string, password: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -61,7 +62,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     setIsLoading(false);
   }, []);
 
-  const login = async (email: string, password: string) => {
+  const login = async (email: string, password: string, redirectTo?: string) => {
     setIsLoading(true);
     try {
       // Find user in static JSON data
@@ -98,8 +99,20 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       setUser(user);
       toast.success("Login successful");
       
-      // Always redirect to home page first after login
-      navigate("/");
+      // Handle redirects based on context
+      if (redirectTo) {
+        // If redirectTo is a booking flow, redirect there
+        if (redirectTo.includes('/book-at-home') || redirectTo.includes('/find-salon') || 
+            redirectTo.includes('/at-home-services') || redirectTo.includes('/salon-visit')) {
+          navigate(redirectTo);
+        } else {
+          // For other redirects, go to home page (as per requirement)
+          navigate("/");
+        }
+      } else {
+        // Default: always redirect to home page after login from navbar
+        navigate("/");
+      }
     } catch (err) {
       console.error(err);
       throw err;
@@ -136,10 +149,22 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   const logout = () => {
+    // Clear all authentication data
     localStorage.removeItem("user");
     localStorage.removeItem("token");
+    
+    // Clear any other potential session data
+    localStorage.removeItem("cart");
+    localStorage.removeItem("redirect");
+    
+    // Reset user state
     setUser(null);
-    toast.success("Logged out");
+    
+    // Show logout message
+    toast.success("Logged out successfully");
+    
+    // Redirect to home page
+    navigate("/");
   };
 
   const refreshToken = async () => {
@@ -176,9 +201,14 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     navigate(dashboardPath);
   };
 
+  const loginFromNavbar = async (email: string, password: string) => {
+    // This method is specifically for navbar login - always redirects to home
+    await login(email, password, undefined);
+  };
+
   return (
     <AuthContext.Provider
-      value={{ user, isLoading, login, register, logout, refreshToken, getDashboardPath, redirectToDashboard }}
+      value={{ user, isLoading, login, register, logout, refreshToken, getDashboardPath, redirectToDashboard, loginFromNavbar }}
     >
       {children}
     </AuthContext.Provider>

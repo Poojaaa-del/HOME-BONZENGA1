@@ -38,6 +38,17 @@ interface SelectedService {
   salonName?: string;
 }
 
+interface SelectedProduct {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  category: string;
+  quantity: number;
+  image?: string;
+  inStock: boolean;
+}
+
 interface BookingForm {
   date: Date | undefined;
   time: string;
@@ -51,6 +62,7 @@ const BookingConfirmationPage = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [selectedServices, setSelectedServices] = useState<SelectedService[]>([]);
+  const [selectedProducts, setSelectedProducts] = useState<SelectedProduct[]>([]);
   const [bookingForm, setBookingForm] = useState<BookingForm>({
     date: undefined,
     time: '',
@@ -75,12 +87,19 @@ const BookingConfirmationPage = () => {
 
   const loadSelectedServices = () => {
     try {
-      const stored = sessionStorage.getItem('selectedServices');
-      if (stored) {
-        setSelectedServices(JSON.parse(stored));
+      const storedServices = sessionStorage.getItem('selectedServices');
+      const storedProducts = sessionStorage.getItem('selectedProducts');
+      
+      if (storedServices) {
+        setSelectedServices(JSON.parse(storedServices));
       } else {
         toast.error('No services selected');
         navigate('/customer/at-home-services');
+        return;
+      }
+
+      if (storedProducts) {
+        setSelectedProducts(JSON.parse(storedProducts));
       }
     } catch (error) {
       console.error('Error loading selected services:', error);
@@ -92,7 +111,9 @@ const BookingConfirmationPage = () => {
   };
 
   const getTotalPrice = () => {
-    return selectedServices.reduce((total, service) => total + (service.price * service.quantity), 0);
+    const servicesTotal = selectedServices.reduce((total, service) => total + (service.price * service.quantity), 0);
+    const productsTotal = selectedProducts.reduce((total, product) => total + (product.price * product.quantity), 0);
+    return servicesTotal + productsTotal;
   };
 
   const getTotalDuration = () => {
@@ -125,6 +146,7 @@ const BookingConfirmationPage = () => {
       // Simulate booking creation
       const bookingData = {
         services: selectedServices,
+        products: selectedProducts,
         date: bookingForm.date,
         time: bookingForm.time,
         address: bookingForm.address,
@@ -342,28 +364,51 @@ const BookingConfirmationPage = () => {
                   </div>
 
                   {/* Selected Services */}
-                  <div>
-                    <h4 className="font-medium text-[#4e342e] mb-2">Selected Services</h4>
-                    <div className="space-y-2">
-                      {selectedServices.map((service, index) => (
-                        <div key={index} className="text-sm">
-                          <div className="flex justify-between">
-                            <span className="text-[#6d4c41]">
-                              {service.name} {service.quantity > 1 && `(x${service.quantity})`}
-                            </span>
-                            <span className="font-medium text-[#4e342e]">
-                              {(service.price * service.quantity).toLocaleString()} CDF
-                            </span>
-                          </div>
-                          {service.salonName && (
-                            <div className="text-xs text-[#6d4c41] ml-2">
-                              at {service.salonName}
+                  {selectedServices.length > 0 && (
+                    <div>
+                      <h4 className="font-medium text-[#4e342e] mb-2">Selected Services</h4>
+                      <div className="space-y-2">
+                        {selectedServices.map((service, index) => (
+                          <div key={index} className="text-sm">
+                            <div className="flex justify-between">
+                              <span className="text-[#6d4c41]">
+                                {service.name} {service.quantity > 1 && `(x${service.quantity})`}
+                              </span>
+                              <span className="font-medium text-[#4e342e]">
+                                {(service.price * service.quantity).toLocaleString()} CDF
+                              </span>
                             </div>
-                          )}
-                        </div>
-                      ))}
+                            {service.salonName && (
+                              <div className="text-xs text-[#6d4c41] ml-2">
+                                at {service.salonName}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
                     </div>
-                  </div>
+                  )}
+
+                  {/* Selected Products */}
+                  {selectedProducts.length > 0 && (
+                    <div>
+                      <h4 className="font-medium text-[#4e342e] mb-2">Selected Extras</h4>
+                      <div className="space-y-2">
+                        {selectedProducts.map((product, index) => (
+                          <div key={index} className="text-sm">
+                            <div className="flex justify-between">
+                              <span className="text-[#6d4c41]">
+                                {product.name} {product.quantity > 1 && `(x${product.quantity})`}
+                              </span>
+                              <span className="font-medium text-[#4e342e]">
+                                {(product.price * product.quantity).toLocaleString()} CDF
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   <Separator />
 

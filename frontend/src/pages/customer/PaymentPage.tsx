@@ -24,6 +24,7 @@ import { toast } from 'sonner';
 
 interface BookingData {
   services: any[];
+  products: any[];
   date: string;
   time: string;
   address: string;
@@ -406,6 +407,28 @@ const PaymentPage = () => {
                       ))}
                     </div>
                   </div>
+
+                  {/* Products/Extras */}
+                  {bookingData.products && bookingData.products.length > 0 && (
+                    <>
+                      <Separator />
+                      <div>
+                        <h4 className="font-medium text-[#4e342e] mb-2">Extras</h4>
+                        <div className="space-y-1">
+                          {bookingData.products.map((product, index) => (
+                            <div key={index} className="flex justify-between text-sm">
+                              <span className="text-[#6d4c41]">
+                                {product.name} {product.quantity > 1 && `(x${product.quantity})`}
+                              </span>
+                              <span className="font-medium text-[#4e342e]">
+                                {(product.price * product.quantity).toLocaleString()} CDF
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </>
+                  )}
 
                   <Separator />
 

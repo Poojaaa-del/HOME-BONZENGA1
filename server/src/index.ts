@@ -6,6 +6,7 @@ import cors from 'cors';
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import vendorAuthRoutes from './routes/vendor-auth';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -198,6 +199,7 @@ import beauticianRoutes from './routes/beautician';
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/vendors', vendorRoutes);
 app.use('/api/bookings', bookingRoutes);
+app.use('/api/vendor/auth', vendorAuthRoutes);
 app.use('/api/vendor', vendorApiRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/manager', managerRoutes);

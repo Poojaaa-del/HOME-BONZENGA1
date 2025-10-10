@@ -1,9 +1,10 @@
 import React, { Suspense } from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation, Navigate } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { VendorAuthProvider } from "@/contexts/VendorAuthContext";
 import { CartProvider } from "@/contexts/CartContext";
 import Footer from "@/components/Footer";
 import ScrollToTop from "@/components/ScrollToTop";
@@ -14,6 +15,7 @@ import RegisterPage from "@/pages/auth/RegisterPage";
 import CustomerDashboard from "@/pages/customer/Dashboard";
 import CustomerProfilePage from "@/pages/customer/ProfilePage";
 import CustomerBookingsPage from "@/pages/customer/BookingsPage";
+import CustomerCartPage from "@/pages/customer/CartPage";
 import AtHomeServicesPage from "@/pages/customer/AtHomeServicesPage";
 import SalonVisitPage from "@/pages/customer/SalonVisitPage";
 import BookingConfirmationPage from "@/pages/customer/BookingConfirmationPage";
@@ -24,6 +26,7 @@ import VendorServicesManagement from "@/pages/vendor/ServicesManagementPage";
 import VendorAppointmentsManagement from "@/pages/vendor/AppointmentsManagementPage";
 import VendorRevenue from "@/pages/vendor/RevenuePage";
 import VendorProfile from "@/pages/vendor/ProfilePage";
+import VendorProductsManagement from "@/pages/vendor/ProductsManagementPage";
 import VendorRegistrationPage from "@/pages/auth/VendorRegistrationPage";
 import AdminDashboard from "@/pages/admin/Dashboard";
 import SearchPage from "@/pages/customer/SearchPage";
@@ -34,11 +37,14 @@ import BeauticianDashboard from "@/pages/beautician/Dashboard";
 import BeauticianProfilePage from "@/pages/beautician/ProfilePage";
 import BeauticianRegistrationPage from "@/pages/auth/BeauticianRegistrationPage";
 import ManagerDashboard from "@/pages/manager/Dashboard";
-import VendorRegisterPage from "@/pages/vendor/RegisterPage";
-import VendorServicesPage from "@/pages/vendor/ServicesPage";
+import VendorRegisterPageOld from "@/pages/vendor/RegisterPage";
+import VendorRegisterPage from "@/pages/vendor/VendorRegisterPage";
+import VendorLoginPage from "@/pages/vendor/VendorLoginPage";
+import VendorDashboardPage from "@/pages/vendor/VendorDashboardPage";
 import VendorAppointmentsPage from "@/pages/vendor/AppointmentsPage";
 import VendorRevenuePage from "@/pages/vendor/RevenuePage";
 import VendorProfilePage from "@/pages/vendor/ProfilePage";
+import EmployeesManagementPage from "@/pages/vendor/EmployeesManagementPage";
 import PendingVendorsPage from "@/pages/manager/PendingVendorsPage";
 import AllVendorsPage from "@/pages/manager/AllVendorsPage";
 import ManagerAppointmentsPage from "@/pages/manager/AppointmentsPage";
@@ -82,9 +88,13 @@ const ProtectedRoute = ({
   allowedRoles?: string[];
 }) => {
   const { user, isLoading } = useAuth();
+  const location = useLocation();
 
   if (isLoading) return <LoadingSpinner />;
-  if (!user) return <LoginPage />;
+  if (!user) {
+    // Redirect to login with current path as redirect parameter
+    return <Navigate to={`/login?redirect=${encodeURIComponent(location.pathname)}`} replace />;
+  }
   if (!allowedRoles.includes(user.role)) return <NotFound />;
 
   return <>{children}</>;
@@ -96,7 +106,8 @@ const App = () => (
       <BrowserRouter>
         <ScrollToTop />
         <AuthProvider>
-          <CartProvider>
+          <VendorAuthProvider>
+            <CartProvider>
             <Suspense fallback={<LoadingSpinner />}>
               <Routes>
                 {/* Public routes */}
@@ -105,6 +116,7 @@ const App = () => (
                 <Route path="/login" element={<LoginPage />} />
                     <Route path="/register" element={<RegisterPage />} />
                     <Route path="/vendor/register" element={<VendorRegisterPage />} />
+                    <Route path="/vendor/login" element={<VendorLoginPage />} />
                     <Route path="/beautician/register" element={<BeauticianRegistrationPage />} />
                     <Route path="/auth-test" element={<AuthTest />} />
                     <Route path="/about" element={<AboutPage />} />
@@ -114,6 +126,22 @@ const App = () => (
                     <Route path="/careers" element={<CareersPage />} />
               <Route path="/at-home-services" element={<AtHomeServicesPage />} />
               <Route path="/salon-visit" element={<SalonVisitPage />} />
+              <Route 
+                path="/book-at-home" 
+                element={
+                  <ProtectedRoute allowedRoles={["CUSTOMER"]}>
+                    <AtHomeServicesPage />
+                  </ProtectedRoute>
+                } 
+              />
+              <Route 
+                path="/find-salon" 
+                element={
+                  <ProtectedRoute allowedRoles={["CUSTOMER"]}>
+                    <SalonVisitPage />
+                  </ProtectedRoute>
+                } 
+              />
               <Route path="/vendor/:id" element={<VendorDetailsPage />} />
               <Route path="/booking/checkout" element={<BookingCheckoutPage />} />
               <Route path="/booking/success" element={<BookingSuccessPage />} />
@@ -140,6 +168,14 @@ const App = () => (
                   element={
                     <ProtectedRoute allowedRoles={["CUSTOMER"]}>
                       <CustomerBookingsPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/customer/cart"
+                  element={
+                    <ProtectedRoute allowedRoles={["CUSTOMER"]}>
+                      <CustomerCartPage />
                     </ProtectedRoute>
                   }
                 />
@@ -185,6 +221,7 @@ const App = () => (
                 />
                 <Route path="/search" element={<SearchPage />} />
 
+                    <Route path="/vendor/dashboard" element={<VendorDashboardPage />} />
                     <Route
                       path="/vendor"
                       element={
@@ -197,7 +234,15 @@ const App = () => (
                       path="/vendor/services"
                       element={
                         <ProtectedRoute allowedRoles={["VENDOR"]}>
-                          <VendorServicesPage />
+                          <VendorServicesManagement />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/vendor/employees"
+                      element={
+                        <ProtectedRoute allowedRoles={["VENDOR"]}>
+                          <EmployeesManagementPage />
                         </ProtectedRoute>
                       }
                     />
@@ -222,6 +267,14 @@ const App = () => (
                       element={
                         <ProtectedRoute allowedRoles={["VENDOR"]}>
                           <VendorProfilePage />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/vendor/products"
+                      element={
+                        <ProtectedRoute allowedRoles={["VENDOR"]}>
+                          <VendorProductsManagement />
                         </ProtectedRoute>
                       }
                     />
@@ -359,7 +412,8 @@ const App = () => (
               </Routes>
             </Suspense>
             <Footer />
-          </CartProvider>
+            </CartProvider>
+          </VendorAuthProvider>
         </AuthProvider>
       </BrowserRouter>
       <Toaster richColors position="top-right" />

@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
+import { useCart } from "@/contexts/CartContext";
 import { useTranslation } from "react-i18next";
 import {
   Menu,
@@ -10,7 +11,8 @@ import {
   User,
   LogOut,
   Search,
-  Calendar
+  Calendar,
+  ShoppingCart
 } from "lucide-react";
 import LanguageToggle from "./LanguageToggle";
 import RoleNavigation from "./RoleNavigation";
@@ -21,6 +23,7 @@ const Navigation = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const { user, logout } = useAuth();
+  const { totalItems } = useCart();
   const navigate = useNavigate();
   const { t } = useTranslation();
 
@@ -153,7 +156,22 @@ const Navigation = () => {
           {/* Language Toggle */}
           <LanguageToggle />
           {user ? (
-            <div className="flex items-center space-x-2 pl-3 border-l border-[#f8d7da]/50">
+            <div className="flex items-center space-x-3 pl-3 border-l border-[#f8d7da]/50">
+              {user.role === 'CUSTOMER' && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="relative text-[#4e342e] hover:text-[#6d4c41] hover:bg-[#f8d7da]/20 p-2"
+                  onClick={() => navigate('/customer/cart')}
+                >
+                  <ShoppingCart className="w-5 h-5" />
+                  {totalItems > 0 && (
+                    <span className="absolute -top-1 -right-1 bg-[#4e342e] text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-bold">
+                      {totalItems > 9 ? '9+' : totalItems}
+                    </span>
+                  )}
+                </Button>
+              )}
               <span className="text-sm text-[#6d4c41] font-medium font-sans">
                 {user.firstName}
               </span>
@@ -167,6 +185,15 @@ const Navigation = () => {
                   className="text-[#4e342e] hover:text-[#6d4c41] hover:bg-[#f8d7da]/20 font-medium font-sans"
                 >
                   {t('nav.login')}
+                </Button>
+              </Link>
+              <Link to="/vendor/login">
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="border-[#4e342e] text-[#4e342e] hover:bg-[#4e342e] hover:text-white font-medium font-sans"
+                >
+                  Vendor Login
                 </Button>
               </Link>
               <Link to="/register">
@@ -290,6 +317,14 @@ const Navigation = () => {
                     className="w-full py-3 border-[#f8d7da]/50 text-[#4e342e] hover:bg-[#f8d7da]/20 font-sans"
                   >
                     {t('nav.login')}
+                  </Button>
+                </Link>
+                <Link to="/vendor/login" className="w-full">
+                  <Button 
+                    variant="outline" 
+                    className="w-full py-3 border-[#4e342e] text-[#4e342e] hover:bg-[#4e342e] hover:text-white font-sans"
+                  >
+                    Vendor Login
                   </Button>
                 </Link>
                 <Link to="/register" className="w-full">

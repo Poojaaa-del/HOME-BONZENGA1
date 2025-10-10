@@ -53,6 +53,12 @@ interface Booking {
     price: number;
     duration: number;
   }>;
+  products?: Array<{
+    id: string;
+    name: string;
+    price: number;
+    quantity: number;
+  }>;
   createdAt: string;
   notes?: string;
 }

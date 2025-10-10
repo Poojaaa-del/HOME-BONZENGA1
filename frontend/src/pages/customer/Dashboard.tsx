@@ -63,6 +63,12 @@ interface Booking {
     price: number;
     duration: number;
   }>;
+  products?: Array<{
+    id: string;
+    name: string;
+    price: number;
+    quantity: number;
+  }>;
   createdAt: string;
 }
 
@@ -76,6 +82,11 @@ interface Invoice {
   services: Array<{
     name: string;
     price: number;
+  }>;
+  products?: Array<{
+    name: string;
+    price: number;
+    quantity: number;
   }>;
 }
 
@@ -355,52 +366,75 @@ Thank you for choosing Home Bonzenga!
                 </div>
                 {cartItems.length > 0 && (
                   <div className="mt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                    {cartItems.slice(0, 6).map(item => (
-                      <div key={item.id} className="flex items-center justify-between border border-[#fdf6f0] rounded-lg p-3 hover:shadow-md transition-shadow cursor-pointer" onClick={() => navigate('/customer/at-home-services')}>
-                        <div className="min-w-0 flex-1">
-                          <p className="font-medium text-[#4e342e] truncate hover:text-[#3b2c26] transition-colors">{item.name}</p>
-                          <div className="flex items-center gap-2 mt-1">
-                            <Button
-                              variant="outline"
+                    {cartItems.slice(0, 6).map(item => {
+                      const isProduct = item.category === 'product';
+                      const handleItemClick = () => {
+                        if (isProduct) {
+                          // Navigate to appropriate service page where products are shown
+                          navigate('/customer/at-home-services');
+                        } else {
+                          // Navigate to service page
+                          navigate('/customer/at-home-services');
+                        }
+                      };
+
+                      return (
+                        <div key={item.id} className="flex items-center justify-between border border-[#fdf6f0] rounded-lg p-3 hover:shadow-md transition-shadow cursor-pointer" onClick={handleItemClick}>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2 mb-1">
+                              <p className="font-medium text-[#4e342e] truncate hover:text-[#3b2c26] transition-colors">{item.name}</p>
+                              {isProduct && (
+                                <Badge variant="outline" className="text-xs bg-[#f8d7da]/20 text-[#4e342e] border-[#4e342e]/20">
+                                  Extra
+                                </Badge>
+                              )}
+                            </div>
+                            {item.description && (
+                              <p className="text-xs text-[#6d4c41] truncate mb-2">{item.description}</p>
+                            )}
+                            <div className="flex items-center gap-2">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="w-6 h-6 p-0"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  updateQuantity(item.id, item.quantity - 1);
+                                }}
+                              >
+                                -
+                              </Button>
+                              <span className="w-8 text-center text-sm text-[#4e342e]">{item.quantity}</span>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="w-6 h-6 p-0"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  updateQuantity(item.id, item.quantity + 1);
+                                }}
+                              >
+                                +
+                              </Button>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-3">
+                            <div className="text-[#4e342e] font-semibold whitespace-nowrap">{(item.price * item.quantity).toLocaleString()} CDF</div>
+                            <Button 
+                              variant="outline" 
                               size="sm"
-                              className="w-6 h-6 p-0"
+                              className="border-red-200 text-red-600 hover:bg-red-50"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                updateQuantity(item.id, item.quantity - 1);
+                                removeItem(item.id);
                               }}
                             >
-                              -
-                            </Button>
-                            <span className="w-8 text-center text-sm text-[#4e342e]">{item.quantity}</span>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              className="w-6 h-6 p-0"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                updateQuantity(item.id, item.quantity + 1);
-                              }}
-                            >
-                              +
+                              Remove
                             </Button>
                           </div>
                         </div>
-                        <div className="flex items-center gap-3">
-                          <div className="text-[#4e342e] font-semibold whitespace-nowrap">{(item.price * item.quantity).toLocaleString()} CDF</div>
-                          <Button 
-                            variant="outline" 
-                            size="sm"
-                            className="border-red-200 text-red-600 hover:bg-red-50"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              removeItem(item.id);
-                            }}
-                          >
-                            Remove
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
                 <div className="mt-4 flex gap-3">
@@ -420,6 +454,13 @@ Thank you for choosing Home Bonzenga!
                       Clear Cart
                     </Button>
                   )}
+                  <Button 
+                    variant="outline"
+                    className="border-[#4e342e] text-[#4e342e] hover:bg-[#4e342e] hover:text-white"
+                    onClick={() => navigate('/customer/cart')}
+                  >
+                    View Full Cart
+                  </Button>
                   <Button 
                     variant="outline"
                     className="border-[#4e342e] text-[#4e342e] hover:bg-[#4e342e] hover:text-white"

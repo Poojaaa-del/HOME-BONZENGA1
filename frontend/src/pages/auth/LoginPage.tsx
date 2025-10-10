@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -25,6 +25,8 @@ const LoginPage = () => {
   const { login, user } = useAuth();
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const [searchParams] = useSearchParams();
+  const redirectTo = searchParams.get('redirect');
 
   const form = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -40,8 +42,8 @@ const LoginPage = () => {
 const onSubmit = async (data: LoginFormData) => {
   setIsLoading(true);
   try {
-    await login(data.email, data.password);
-    // Navigation is handled by useEffect when user state updates
+    await login(data.email, data.password, redirectTo || undefined);
+    // Navigation is handled by AuthContext with redirect parameter
   } catch (error: unknown) {
     // Error toast is handled by AuthContext
     console.error('Login error:', error);

@@ -13,10 +13,10 @@ import BookingPage from '@/pages/customer/BookingPage';
 import SearchPage from '@/pages/customer/SearchPage';
 
 function ProtectedRoute({ children, roles }: { children: React.ReactNode; roles?: string[] }) {
-  const { user, loading } = useAuth();
-  console.log('ProtectedRoute rendering, user:', user, 'loading:', loading);
+  const { user, isLoading } = useAuth();
+  console.log('ProtectedRoute rendering, user:', user, 'loading:', isLoading);
 
-  if (loading) {
+  if (isLoading) {
     return <div className="min-h-screen flex items-center justify-center bg-background">
       <div className="text-center">
         <div className="animate-spin rounded-full h-32 w-32 border-b-4 border-primary mx-auto mb-4"></div>

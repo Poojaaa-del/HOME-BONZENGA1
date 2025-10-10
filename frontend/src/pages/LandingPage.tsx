@@ -3,10 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { motion } from 'framer-motion';
 import Navigation from '@/components/Navigation';
 import LanguageToggle from '@/components/LanguageToggle';
+import { useAuth } from '@/contexts/AuthContext';
 
 // Assets
 import hero3 from '@/assets/hero3.jpg';
@@ -51,6 +52,8 @@ import {
 
 const LandingPage = () => {
   const { t, ready } = useTranslation();
+  const { user } = useAuth();
+  const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
@@ -99,6 +102,23 @@ const LandingPage = () => {
       window.removeEventListener('hashchange', handleHashNavigation);
     };
   }, []);
+
+  // Navigation functions for buttons
+  const handleBookAtHomeClick = () => {
+    if (user && user.role === 'CUSTOMER') {
+      navigate('/book-at-home');
+    } else {
+      navigate('/login?redirect=/book-at-home');
+    }
+  };
+
+  const handleFindSalonClick = () => {
+    if (user && user.role === 'CUSTOMER') {
+      navigate('/find-salon');
+    } else {
+      navigate('/login?redirect=/find-salon');
+    }
+  };
 
   // Wait for i18n to be ready
   if (!ready) {
@@ -163,21 +183,21 @@ const LandingPage = () => {
                 className="flex flex-col sm:flex-row gap-4"
                 variants={fadeInUp}
               >
-                <Link to="/customer/at-home-services">
-                  <Button className="bg-[#4e342e] hover:bg-[#3b2c26] text-white px-8 py-4 text-lg font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all duration-300">
+                <Button 
+                  onClick={handleBookAtHomeClick}
+                  className="bg-[#4e342e] hover:bg-[#3b2c26] text-white px-8 py-4 text-lg font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all duration-300"
+                >
                     <Home className="w-5 h-5 mr-2" />
                     {t('home.hero.bookAtHome')}
                     </Button>
-                  </Link>
-                <Link to="/customer/salon-visit">
                   <Button 
+                  onClick={handleFindSalonClick}
                     variant="outline" 
                     className="border-2 border-[#4e342e] text-[#4e342e] hover:bg-[#4e342e] hover:text-white px-8 py-4 text-lg font-semibold rounded-xl transition-all duration-300"
                   >
                     <Building className="w-5 h-5 mr-2" />
                     {t('home.hero.findSalon')}
                     </Button>
-                  </Link>
               </motion.div>
             </motion.div>
 
@@ -297,12 +317,13 @@ const LandingPage = () => {
                     {t('home.services.atHome.description')}
                   </p>
                   
-                  <Link to="/customer/at-home-services">
-                    <Button className="bg-[#4e342e] hover:bg-[#3b2c26] text-white px-10 py-4 text-lg font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 w-full">
+                  <Button 
+                    onClick={handleBookAtHomeClick}
+                    className="bg-[#4e342e] hover:bg-[#3b2c26] text-white px-10 py-4 text-lg font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 w-full"
+                  >
                       {t('home.services.atHome.button')}
                       <ArrowRight className="w-5 h-5 ml-2" />
                     </Button>
-                  </Link>
                 </CardContent>
               </Card>
             </motion.div>
@@ -336,12 +357,13 @@ const LandingPage = () => {
                     {t('home.services.salon.description')}
                   </p>
                   
-                  <Link to="/customer/salon-visit">
-                    <Button className="bg-[#4e342e] hover:bg-[#3b2c26] text-white px-10 py-4 text-lg font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 w-full">
+                  <Button 
+                    onClick={handleFindSalonClick}
+                    className="bg-[#4e342e] hover:bg-[#3b2c26] text-white px-10 py-4 text-lg font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 w-full"
+                  >
                       {t('home.services.salon.button')}
                       <ArrowRight className="w-5 h-5 ml-2" />
                     </Button>
-                  </Link>
                 </CardContent>
               </Card>
             </motion.div>

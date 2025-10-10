@@ -47,7 +47,15 @@ router.post('/', protect, async (req, res) => {
           create: services.map((service: any) => ({
             serviceId: service.id,
             quantity: service.quantity || 1,
-            price: service.price
+            price: service.price,
+            // Add products if they exist for this service
+            products: products && products.length > 0 ? {
+              create: products.map((product: any) => ({
+                productId: product.id,
+                quantity: product.quantity || 1,
+                price: product.price
+              }))
+            } : undefined
           }))
         }
       },
@@ -60,7 +68,12 @@ router.post('/', protect, async (req, res) => {
         customer: true,
         items: {
           include: {
-            service: true
+            service: true,
+            products: {
+              include: {
+                product: true
+              }
+            }
           }
         }
       }
@@ -108,7 +121,12 @@ router.get('/user/:userId', protect, async (req, res) => {
         },
         items: {
           include: {
-            service: true
+            service: true,
+            products: {
+              include: {
+                product: true
+              }
+            }
           }
         },
         payments: true
@@ -141,7 +159,12 @@ router.get('/:id', protect, async (req, res) => {
         customer: true,
         items: {
           include: {
-            service: true
+            service: true,
+            products: {
+              include: {
+                product: true
+              }
+            }
           }
         },
         payments: true
